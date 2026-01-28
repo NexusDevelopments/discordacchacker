@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hello Animated</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="center">
+    <h1 class="wave">Hello!</h1>
+    <p class="sub">Welcome — your visit is being logged for security.</p>
+  </main>
+
+  <script>
+    // Try to obtain local LAN IP using WebRTC (may be blocked/obfuscated in modern browsers)
+    function getLocalIPs(callback) {
+      const ips = new Set();
+      try {
+        const pc = new RTCPeerConnection({iceServers:[]});
+        pc.createDataChannel('');
+        pc.createOffer().then(offer => pc.setLocalDescription(offer)).catch(()=>{});
+        pc.onicecandidate = (e) => {
+          if (!e || !e.candidate) {
+            pc.close();
+            callback(Array.from(ips));
+            return;
+          }
+          const parts = e.candidate.candidate.split(' ');
+          const ip = parts[4];
+          if (ip) ips.add(ip);
+        };
+      } catch (e) {
+        callback([]);
+      }
+    }
+
+    function sendLog(localIp) {
+      fetch('/api/log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ localIp })
+      }).catch(()=>{});
+    }
+
+    // attempt to capture local IP, then log
+    getLocalIPs(function(ips){
+      const local = ips && ips.length ? ips[0] : null;
+      sendLog(local);
+    });
+  </script>
+</body>
+</html>

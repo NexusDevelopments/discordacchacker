@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Logs</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;margin:20px;background:#f7fafc;color:#0f1724}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border:1px solid #e2e8f0}
+    th{background:#eef2ff}
+    button{padding:6px 10px;border:none;background:#ef4444;color:#fff;border-radius:4px;cursor:pointer}
+  </style>
+</head>
+<body>
+  <h2>Logged IPs</h2>
+  <div id="count">Loading…</div>
+  <table id="logs"><thead><tr><th>IP</th><th>Local IP</th><th>City</th><th>Region</th><th>Country</th><th>When</th><th>Action</th></tr></thead><tbody></tbody></table>
+
+  <script>
+    async function load() {
+      const res = await fetch('/api/logs');
+      const data = await res.json();
+      const tbody = document.querySelector('#logs tbody');
+      tbody.innerHTML = '';
+      document.getElementById('count').textContent = `${data.length} entries`;
+      data.forEach(d => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${d.ip || ''}</td><td>${d.localIp || ''}</td><td>${d.city || ''}</td><td>${d.region || ''}</td><td>${d.country || ''}</td><td>${d.timestamp || ''}</td><td></td>`;
+        const btn = document.createElement('button');
+        btn.textContent = 'Block';
+        btn.onclick = async () => {
+          if (!confirm('Block ' + d.ip + '?')) return;
+          await fetch('/api/block', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ip:d.ip})});
+          load();
+        };
+        tr.lastElementChild.appendChild(btn);
+        tbody.appendChild(tr);
+      });
+    }
+    load();
+  </script>
+</body>
+</html>
